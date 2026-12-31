@@ -24,7 +24,7 @@ export interface Answer {
 }
 
 const MAX_PASSAGE = 1100;
-const STOP = new Set("a an and any are as at be been but by can could do does for from get has have how i if in into is it its me my need of on or our should so some that the their then there these this to use used using want was we collect monitor what when where which who why will with without would you your collector opentelemetry otel receiver receivers integration integrations tell show please exactly".split(" "));
+const STOP = new Set("a an and any are as at be been but by can could do does for from get has have how i if in into is it its me my need of on or our should so some that the their then there these this to use used using want was we collect monitor what when where which who why will with without would you your collector opentelemetry otel receiver receivers integration integrations tell show shows please exactly pick many much answer put way possible want happen know".split(" "));
 /** Words people use for things the documentation calls something else. */
 const SAME: Record<string, string> = {
   postgres: "postgresql", pg: "postgresql", k8s: "kubernetes", mssql: "sqlserver", authenticate: "auth", authentication: "auth", login: "auth",
@@ -135,7 +135,7 @@ export function passagesOf(receiver: Receiver): Passage[] {
  * How much of the question one passage has to cover before it counts as an answer, weighed by how rare the
  * words are. Chosen on the "tune" half of eval/questions.json. Less is enough once the integration is known.
  */
-export const limits = { named: 0.35, open: 0.6, title: 0.5 };
+export const limits = { named: 0.35, open: 0.5, title: 1, setup: 1.3 };
 
 interface Indexed {
   passage: Passage;
@@ -167,6 +167,7 @@ export class Library {
         add(body, 1);
         add(heading, 2);
         add(title, 1);
+        if (passage.kind === "metric") add(["metric"], 1);
         for (const word of counts.keys()) this.seenIn.set(word, (this.seenIn.get(word) ?? 0) + 1);
         this.items.push({ passage, counts, length: body.length + heading.length, named: new Set(title) });
       }
@@ -201,6 +202,8 @@ export class Library {
     // The name of the integration chooses the page. The other words have to be answered by the text.
     const names = new Set(named.flatMap((receiver) => words(`${receiver.meta.title} ${receiver.meta.type} ${receiver.meta.oldType ?? ""}`)));
     const matter = asked.filter((word) => !names.has(word));
+    // "How do I" is a question about setting something up, so those parts of the page go first.
+    const setup = /\bhow (do|can|to|should)\b/i.test(question);
     const total = matter.reduce((sum, word) => sum + this.weight(word), 0);
     const ranked = this.items
       .filter((item) => !scope.size || scope.has(item.passage.id))
@@ -216,7 +219,8 @@ export class Library {
         }
         // A passage that covers the whole question beats a short one that repeats a single word of it.
         const share = total ? covered / total : 0;
-        return { passage: item.passage, score: score * share * (scope.size ? 1 : 1 + limits.title * [...item.named].filter((word) => asked.includes(word)).length / item.named.size), share };
+        const likely = setup && /config|getting started|example|setup|prerequisite/i.test(item.passage.heading) ? limits.setup : 1;
+        return { passage: item.passage, score: score * share * likely * (scope.size ? 1 : 1 + limits.title * [...item.named].filter((word) => asked.includes(word)).length / item.named.size), share };
       })
       .filter((item) => item.score > 0)
       .sort((a, b) => b.score - a.score);
