@@ -42,7 +42,21 @@ test("a rename is a note while the old name works, and a stop when it doesn't", 
 
 test("a removed integration", () => {
   const catalog = small({ meta: [{ from: 0, value: small().get("lampreceiver", 0)!.meta }, { from: 1, value: null }] });
-  assert.deepEqual(texts(plan("endpoint: x", catalog), "stops"), ["0.2.1 lamp was removed in 0.2.1."]);
+  assert.deepEqual(texts(plan("endpoint: x", catalog), "stops"), ["0.2.1 The ready made contrib collector for Linux no longer has lamp. Its source was removed in 0.2.1."]);
+});
+
+test("an integration can leave the ready made program before it leaves the sources", () => {
+  const { meta } = small().get("lampreceiver", 0)!;
+  const left = small({ meta: [{ from: 0, value: meta }, { from: 1, value: { ...meta, distributions: [] } }] });
+  assert.deepEqual(texts(plan("endpoint: x", left), "stops"), ["0.2.1 The ready made contrib collector for Linux no longer has lamp. It needs a custom build."]);
+  const facts = { lampreceiver: { accepted: [], refused: [], absent: true as const } };
+  const missing = small({}, { "0.2.1": facts, "0.3.0": facts });
+  assert.match(texts(plan("endpoint: x", missing), "stops").join(), /^0.2.1 The ready made/);
+});
+
+test("where the program never refuses a name, a setting that left the list is not called gone", () => {
+  const catalog = small({}, { "0.3.0": { lampreceiver: { accepted: [], refused: [], silent: true } } });
+  assert.deepEqual(texts(plan("old_way: x", catalog), "stops"), []);
 });
 
 test("only changelog entries about this configuration, and only between the two versions", () => {

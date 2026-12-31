@@ -66,6 +66,21 @@ export function findProblems(settings: Setting, body: Shape, doc: string, path: 
   });
 }
 
+/** The names in one configuration that this release doesn't take, or that can't be judged. */
+export function problemsOf(catalog: Catalog, receiver: Receiver, body: Shape): Problem[] {
+  if (!receiver.settings) return [];
+  const found = findProblems(receiver.settings, body, receiver.doc);
+  if (!receiver.silent) return found;
+  // This program never refuses a name at the top level, so there it can't settle anything.
+  const ever = catalog.everySetting(receiver.id).keys ?? {};
+  return found.flatMap((problem): Problem[] => {
+    if (problem.path.includes(".")) return [problem];
+    if (problem.verdict === "unclear" && documented(receiver.doc, problem.path)) return []; // The page is the only witness, and its word is enough.
+    // A setting on its way out often still works for a while after it left the published list.
+    return [problem.verdict === "unknown" && ever[problem.path] ? { ...problem, verdict: "unclear" } : problem];
+  });
+}
+
 /** In which releases an integration exists, in words. */
 export function lifetime(catalog: Catalog, id: string, version: number): string {
   const exists = catalog.versions.map((_, index) => catalog.get(id, index) !== null);
@@ -102,14 +117,12 @@ function checkOne(catalog: Catalog, used: Used, version: number): Checked {
     worse("problem");
     notes.push(`It is in a ${signal} pipeline, but in ${release} it only gives ${Object.keys(meta.stability).join(" and ")}.`);
   }
-  const found = receiver.settings ? findProblems(receiver.settings, used.body, receiver.doc) : [];
-  // Where the collector never refuses a name, the page is the only witness, and its word is enough.
-  const problems = found.filter(({ path, verdict }) => !(verdict === "unclear" && receiver.silent && documented(receiver.doc, path)));
+  const problems = problemsOf(catalog, receiver, used.body);
   const unknown = problems.filter((problem) => problem.verdict === "unknown");
   if (unknown.length) {
     worse("problem");
-    const quiet = receiver.silent && unknown.every((problem) => !problem.path.includes("."));
-    notes.push(`${unknown.length === 1 ? "One setting doesn't" : `${unknown.length} settings don't`} exist in ${release}. ${quiet ? "The collector will start, ignore it and say nothing." : "The collector will refuse to start."}`);
+    const effect = !receiver.silent ? "The collector will refuse to start." : unknown.every((problem) => !problem.path.includes(".")) ? "The collector will start, ignore it and say nothing." : "The collector may ignore it and say nothing.";
+    notes.push(`${unknown.length === 1 ? "One setting doesn't" : `${unknown.length} settings don't`} exist in ${release}. ${effect}`);
   }
   if (!receiver.settings) {
     worse("unclear");
@@ -117,9 +130,12 @@ function checkOne(catalog: Catalog, used: Used, version: number): Checked {
   } else if (problems.length > unknown.length) worse("unclear");
   if (!used.signals.length) notes.push("No pipeline uses it, so it does nothing.");
   if (receiver.absent) {
-    worse("problem");
-    notes.push(`The ready made contrib collector ${release} doesn't include it, although its description says so.`);
-  } else if (!meta.distributions.includes("contrib")) notes.push(`It is not part of the ready made contrib collector. ${meta.distributions.length ? `It is in ${meta.distributions.join(", ")}.` : "It needs a custom build."}`);
+    worse("unclear");
+    notes.push(`The ready made contrib collector for Linux doesn't include it in ${release}.`);
+  } else if (!meta.distributions.includes("contrib")) {
+    worse("unclear");
+    notes.push(`It is not part of the ready made contrib collector in ${release}. ${meta.distributions.length ? `It is in ${meta.distributions.join(", ")}.` : "It needs a custom build."}`);
+  }
   const shaky = Object.entries(meta.stability).filter(([signal, level]) => used.signals.includes(signal) && /^(development|unmaintained|deprecated)$/.test(level));
   for (const [signal, level] of shaky) notes.push(`Its ${signal} are marked ${level} in ${release}.`);
   return { ...base, id, title: meta.title, state, notes, problems };

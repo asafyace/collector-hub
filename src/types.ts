@@ -93,8 +93,10 @@ export interface Confirmation {
   refused: string[][];
   /** It takes any name at the top level and says nothing about the ones it doesn't know. */
   silent?: true;
-  /** Listed as part of the contrib collector, but not in the published program. */
+  /** Listed as part of the contrib collector, but not in the program published for Linux. */
   absent?: true;
+  /** The older name is written down in the source, but the program doesn't know it. */
+  noOldName?: true;
 }
 /** By release, then by integration. */
 export type Confirmed = Record<string, Record<string, Confirmation>>;
