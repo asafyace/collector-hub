@@ -1,0 +1,68 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run eval
+
+  # The hub next to a real collector with a broken Redis, then the page in a real browser.
+  stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: docker compose up --build --detach --wait hub collector
+      - run: npm run verify
+      - run: npm install --no-save playwright@1.66.1 && npx playwright install --with-deps chromium
+      - run: node e2e/page.ts
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: e2e/shots
+          if-no-files-found: ignore
+      - if: failure()
+        run: docker compose logs --tail 100
+
+  # The answers of the hub against the real program of the oldest, a middle and the newest release.
+  collector:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Get three collectors
+        run: |
+          mkdir collectors
+          for version in 0.150.1 0.158.0 0.167.0; do
+            id=$(docker create otel/opentelemetry-collector-contrib:$version)
+            docker cp $id:/otelcol-contrib collectors/otelcol-$version
+          done
+      - run: SHOW=60 node scripts/examples.ts 0.150.1=collectors/otelcol-0.150.1 0.158.0=collectors/otelcol-0.158.0 0.167.0=collectors/otelcol-0.167.0

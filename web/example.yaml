@@ -1,0 +1,36 @@
+# A made up collector. Nothing here is real.
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+  hostmetrics:
+    collection_interval: 30s
+    scrapers:
+      cpu:
+      memory:
+  kafka:
+    brokers: ["kafka:9092"]
+    auth:
+      plain_text:
+        username: reader
+        password: ${env:KAFKA_PASSWORD}
+  redis/cache:
+    endpoint: cache:6379
+  nginx:
+    endpoint: http://web/status
+    idle_conn_timeout: 30s
+  signalfx:
+    endpoint: 0.0.0.0:9943
+
+exporters:
+  debug:
+
+service:
+  pipelines:
+    metrics:
+      receivers: [otlp, hostmetrics, redis/cache, nginx, signalfx]
+      exporters: [debug]
+    logs:
+      receivers: [kafka]
+      exporters: [debug]
