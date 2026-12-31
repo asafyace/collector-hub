@@ -32,7 +32,7 @@ test("an answer is a piece of the page of that release, word for word, with a li
 });
 
 test("silence when the page doesn't say, with the nearest place to look", () => {
-  const answer = new Library(real, real.latest).ask("Does the redis receiver have a dark mode?");
+  const answer = new Library(real, real.latest).ask("Does the redis receiver send SMS alerts?");
   assert.deepEqual([answer.answered, answer.passages.length, answer.about[0]!.type], [false, 0, "redis"]);
   assert.equal(new Library(real, real.latest).ask("What is the weather in Lisbon?").answered, false);
   assert.equal(new Library(real, real.latest).ask("").answered, false);

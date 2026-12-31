@@ -59,7 +59,7 @@ for (const [size, viewport] of [["desk", { width: 1120, height: 900 }], ["phone"
     await page.getByRole("button", { name: "Ask" }).click();
     await page.locator(".passage").first().waitFor();
     await shot("answer");
-    await page.getByLabel("Your question").fill("Does the redis receiver have a dark mode?");
+    await page.getByLabel("Your question").fill("Does the redis receiver send SMS alerts?");
     await page.getByRole("button", { name: "Ask" }).click();
     await page.getByText("documentation doesn't answer this").waitFor();
     await shot("silence");
