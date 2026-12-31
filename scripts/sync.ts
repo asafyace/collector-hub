@@ -240,7 +240,7 @@ fetchTags("core", releases.map((release) => release.core));
 const versions: Version[] = releases.map((release) => ({ ...release, date: git("contrib", "log", "-1", "--format=%cs", release.contrib).toString().trim() }));
 console.log(`${versions.length} releases, from ${versions[0]!.name} to ${versions.at(-1)!.name}`);
 
-const work = mkdtempSync(join(tmpdir(), "pinned-hub-"));
+const work = mkdtempSync(join(tmpdir(), "collector-hub-"));
 const receivers = new Map<string, ReceiverFile>();
 const snapshots: Map<string, { repo: Repo; meta: Meta; doc: string; settings: Setting | null; metrics: Record<string, Metric>; uses: string[] }>[] = [];
 
