@@ -1,5 +1,7 @@
 # Collector Hub
 
+[![tests](https://github.com/asafyace/collector-hub/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/asafyace/collector-hub/actions/workflows/test.yml) [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 One place for the 118 ways to get data into the OpenTelemetry Collector, in 18 releases, from 0.150.1 to 0.167.0.
 
 Documentation describes the newest release and yours is probably older. Some failures, like a dead Redis, never show up in the error counter.
