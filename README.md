@@ -27,7 +27,7 @@ Documentation describes the newest release and yours is probably older. Some fai
 
 ## 📍 The Process
 
-I asked for a hub like this one and Claude designed and built it. The surprise along the way was that the published list of settings didn't match the real program, so every setting was checked against the program of each release. The hub is measured against real collectors, and what that found is below.
+The surprise along the way was that the published list of settings didn't match the real program, so every setting was checked against the program of each release. What that found is below.
 
 I asked for a hub like this one. Claude designed it and wrote the code, the tests and this text. It uses only public sources of the OpenTelemetry project, which is not involved in it. The files in `catalog/` come from there under the [Apache 2.0 license](catalog/LICENSE), cut into pieces and corrected as described above. The rest is under the [MIT license](LICENSE).
 
