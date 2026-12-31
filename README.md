@@ -1,17 +1,45 @@
 # Collector Hub
 
-An integration hub that answers for the version you run. Every page about the OpenTelemetry Collector describes the newest release. Your collector is six months older, so the setting you copied may not exist yet, and the one you depend on may be gone in the next release.
+One place for the 118 ways to get data into the OpenTelemetry Collector, in 18 releases, from 0.150.1 to 0.167.0.
+
+Documentation describes the newest release and yours is probably older. Some failures, like a dead Redis, never show up in the error counter.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/collector_dark.png"><img src="docs/collector_light.png" alt="A collector on 0.151.0 with five integrations. Redis and nginx get nothing back although the error counter says 0. An upgrade to 0.167.0 stops the collector, because the nginx setting idle_conn_timeout is gone, and adds one new metric."></picture>
 
-One place for the 118 ways to get data into the collector, in 18 releases, from 0.150.1 to 0.167.0. Connect a running collector or paste a configuration, and you see:
+## ✨ Technologies
 
-- **Does it work here:** whether every integration and every setting you use exists in your version.
-- **Is it alive:** which ones bring data, and which ones quietly don't.
-- **What happens if I upgrade:** what stops the collector, what changes your data without an error, and the changelog entries that concern you.
-- **How do I set it up:** the documentation of your version, and answers from it with a link.
+- `TypeScript`
+- `Node.js`
+- `MCP SDK`
+- `markdown-it`
+- `YAML`
+- `Zod`
+- `Docker Compose`
+- `GitHub Actions`
 
-## Try it
+## 🚀 Features
+
+- Tells you whether an integration and a setting exist in your version
+- Shows which integrations bring data and which quietly don't
+- Shows what an upgrade would stop or change
+- Answers from the documentation of your version, with a link
+- Gives an AI assistant the same answers through four read only MCP tools
+
+## 📍 The Process
+
+I asked for a hub like this one and Claude designed and built it. The surprise along the way was that the published list of settings didn't match the real program, so every setting was checked against the program of each release. The hub is measured against real collectors, and what that found is below.
+
+I asked for a hub like this one. Claude designed it and wrote the code, the tests and this text. It uses only public sources of the OpenTelemetry project, which is not involved in it. The files in `catalog/` come from there under the [Apache 2.0 license](catalog/LICENSE), cut into pieces and corrected as described above. The rest is under the [MIT license](LICENSE).
+
+**The published list of settings was wrong.** The collector publishes a schema of its settings with every release. The real program of all 18 releases was asked about every setting that ever existed. In 1,777 of 143,385 answers it said the opposite of the schema. For `postgresql` in 0.151.0 the schema puts the TLS settings in the wrong place. In 0.167.0 one mistake is left. The corrections are in [catalog/confirmed.json](catalog/confirmed.json).
+
+**A dead database doesn't count as an error.** When Redis is down, or refuses the password, the collector writes it in its log. Its counter `otelcol_scraper_errored_metric_points` stays at 0. An alert on errors never fires. The hub looks for something else: an integration that keeps asking and has never got anything.
+
+**Some integrations swallow typing mistakes.** Most refuse to start when a setting doesn't exist. Six of them, `docker_stats` among them, start, ignore it and say nothing. In the releases from 0.160 to 0.164 it was about 30 of them.
+
+**Some examples in the documentation don't start.** In 0.167.0 one example each for `haproxy`, `oracledb` and `sql_query` uses a name that the program of the same release refuses.
+
+## 🚦 Running the Project
 
 You need Node 22.18 or newer. No account, no key, no cost.
 
@@ -34,16 +62,6 @@ COLLECTOR_VERSION=0.158.0 docker compose up -d  # the hub follows by itself
 To connect your own: `COLLECTOR_METRICS_URL=http://localhost:8888/metrics COLLECTOR_CONFIG=/path/to/config.yaml npm start`
 
 To give the same answers to an AI assistant, add it as an MCP server that runs `node /path/to/collector-hub/src/mcp.ts`. It has four tools that only read. The assistant writes the sentences, the hub supplies the evidence.
-
-## What turned up on the way
-
-**The published list of settings was wrong.** The collector publishes a schema of its settings with every release. The real program of all 18 releases was asked about every setting that ever existed. In 1,777 of 143,385 answers it said the opposite of the schema. For `postgresql` in 0.151.0 the schema puts the TLS settings in the wrong place. In 0.167.0 one mistake is left. The corrections are in [catalog/confirmed.json](catalog/confirmed.json).
-
-**A dead database doesn't count as an error.** When Redis is down, or refuses the password, the collector writes it in its log. Its counter `otelcol_scraper_errored_metric_points` stays at 0. An alert on errors never fires. The hub looks for something else: an integration that keeps asking and has never got anything.
-
-**Some integrations swallow typing mistakes.** Most refuse to start when a setting doesn't exist. Six of them, `docker_stats` among them, start, ignore it and say nothing. In the releases from 0.160 to 0.164 it was about 30 of them.
-
-**Some examples in the documentation don't start.** In 0.167.0 one example each for `haproxy`, `oracledb` and `sql_query` uses a name that the program of the same release refuses.
 
 ## How sure are the answers
 
@@ -118,7 +136,3 @@ What is not tested: a collector on Kubernetes, one with thousands of integration
 - Health needs the metrics page of the collector. It sees that nothing arrives and not why.
 - A new release needs `npm run sync` and `scripts/confirm.ts`. Nothing does that by itself.
 - There is no login. It listens on your machine only, so keep it there.
-
-## How it was built
-
-I asked for a hub like this one. Claude designed it and wrote the code, the tests and this text. It uses only public sources of the OpenTelemetry project, which is not involved in it. The files in `catalog/` come from there under the [Apache 2.0 license](catalog/LICENSE), cut into pieces and corrected as described above. The rest is under the [MIT license](LICENSE).
