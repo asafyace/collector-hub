@@ -1,6 +1,6 @@
 # Collector Hub
 
-[![tests](https://github.com/asafyace/collector-hub/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/asafyace/collector-hub/actions/workflows/test.yml) [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![tests](https://github.com/asafyace/collector-hub/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/asafyace/collector-hub/actions/workflows/test.yml) [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![node 22.18+](https://img.shields.io/badge/node-22.18%2B-339933)
 
 One place for the 118 ways to get data into the OpenTelemetry Collector, in 18 releases, from 0.150.1 to 0.167.0.
 
