@@ -98,10 +98,17 @@ async function yourCollector() {
   const live = await api("/api/collector");
   if (live.connected) {
     if (live.covered && live.covered !== pinned && !picker.dataset.chosen) pin(live.covered);
+    const list = el("div", {}, receiverList(live.receivers));
+    // Only the list is drawn again, so an open upgrade report stays as it is. It stops when the page changes.
+    const timer = setInterval(async () => {
+      if (!list.isConnected) return clearInterval(timer);
+      const next = await api("/api/collector").catch(() => null);
+      if (next?.connected) list.replaceChildren(next.trouble ? el("p", { className: "error" }, next.trouble) : "", receiverList(next.receivers));
+    }, 10_000);
     return [
       el("h1", {}, live.version ? `Your collector runs ${live.version}` : "Your collector"),
       live.trouble ? el("p", { className: "error" }, live.trouble) : el("p", { className: "muted" }, live.version && !live.covered ? "This catalog doesn't cover that version, so only the health is shown." : "Read from the collector itself, every ten seconds."),
-      receiverList(live.receivers),
+      list,
       live.hasConfig && live.covered ? upgradeView(live.covered, undefined) : "",
     ];
   }

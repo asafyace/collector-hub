@@ -34,7 +34,9 @@ test("the real collector has the last word", () => {
 test("an integration that ignores unknown names is reported differently", () => {
   const catalog = small({}, { "0.1.0": { lampreceiver: { accepted: [], refused: [], silent: true } } });
   assert.match(one("nothing_like_it: 1", 0, undefined, catalog).notes.join(), /ignore it and say nothing/);
-  assert.match(one("tls: {nothing_like_it: 1}", 0, undefined, catalog).notes.join(), /refuse to start/);
+  assert.match(one("tls: {nothing_like_it: 1}", 0, undefined, catalog).notes.join(), /may ignore it/);
+  const later = small({}, { "0.3.0": { lampreceiver: { accepted: [], refused: [], silent: true } } });
+  assert.equal(one("old_way: 1", 2, undefined, later).state, "unclear", "it left the list and may still work");
 });
 
 test("old, new and wrong names", () => {
@@ -43,6 +45,17 @@ test("old, new and wrong names", () => {
   const early = check(small(), "receivers: {table_lamp: }\nservice: {pipelines: {metrics: {receivers: [table_lamp]}}}", 0)[0]!;
   assert.match(early.notes.join(), /doesn't work in 0.1.0. Use lamp/);
   assert.match(check(small(), "receivers: {lmap: }", 0)[0]!.notes.join(), /No receiver called lmap/);
+});
+
+test("an integration that the ready made program lacks can't be confirmed", () => {
+  const absent = small({}, { "0.1.0": { lampreceiver: { accepted: [], refused: [], absent: true } } });
+  assert.match(one("endpoint: x", 0, undefined, absent).notes.join(), /for Linux doesn't include it/);
+  assert.equal(one("endpoint: x", 0, undefined, absent).state, "unclear");
+});
+
+test("an old name that only the source knows is not accepted", () => {
+  const catalog = small({}, { "0.2.1": { lampreceiver: { accepted: [], refused: [], noOldName: true } } });
+  assert.match(one("endpoint: x", 1, undefined, catalog).notes.join(), /The name lamp doesn't work in 0.2.1/);
 });
 
 test("pipelines are part of the check", () => {

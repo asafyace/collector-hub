@@ -1,5 +1,5 @@
 import type { Catalog } from "./catalog.ts";
-import { findProblems, lifetime, metricsOf } from "./check.ts";
+import { lifetime, metricsOf, problemsOf } from "./check.ts";
 import { readConfig } from "./config.ts";
 import type { Change } from "./types.ts";
 
@@ -52,6 +52,16 @@ export function planUpgrade(catalog: Catalog, config: string, from: number, to: 
       return release(since);
     };
     if (!id || !before) return { name: used.name, title: before?.meta.title ?? used.type, id, findings };
+    // Some receivers leave the ready made program releases before they leave the sources.
+    const ready = (version: number) => {
+      const receiver = catalog.get(id, version);
+      return receiver !== null && !receiver.absent && receiver.meta.distributions.includes("contrib");
+    };
+    if (ready(from) && !ready(to)) {
+      const since = first((version) => !ready(version));
+      findings.push({ effect: "stops", line: used.line, text: `The ready made contrib collector for Linux no longer has ${used.type}.${after ? " It needs a custom build." : ` Its source ${lifetime(catalog, id, to)}.`}`, since });
+      return { name: used.name, title: before.meta.title, id, findings };
+    }
     if (!after) {
       findings.push({ effect: "stops", line: used.line, text: `${used.type} ${lifetime(catalog, id, to)}.`, since: first((version) => !catalog.get(id, version)) });
       return { name: used.name, title: before.meta.title, id, findings };
@@ -66,13 +76,12 @@ export function planUpgrade(catalog: Catalog, config: string, from: number, to: 
 
     const refused = (version: number) => {
       const receiver = catalog.get(id, version);
-      return new Map(receiver?.settings ? findProblems(receiver.settings, used.body, receiver.doc).filter((problem) => problem.verdict === "unknown").map((problem) => [problem.path, problem]) : []);
+      return new Map(receiver ? problemsOf(catalog, receiver, used.body).filter((problem) => problem.verdict === "unknown").map((problem) => [problem.path, problem]) : []);
     };
     const already = refused(from);
     for (const [path, problem] of refused(to)) {
       if (already.has(path)) continue;
-      const silent = after.silent && !path.includes(".");
-      findings.push({ effect: silent ? "quiet" : "stops", line: problem.line, text: `The setting ${path} is gone.${silent ? " The collector ignores it without a word." : ""}`, since: first((version) => refused(version).has(path)) });
+      findings.push({ effect: after.silent ? "quiet" : "stops", line: problem.line, text: `The setting ${path} is gone.${after.silent ? " The collector may ignore it without a word." : ""}`, since: first((version) => refused(version).has(path)) });
     }
 
     const had = metricsOf(before, used.body);

@@ -61,7 +61,7 @@ async function ask(type: string, signal: string, groups: Group[]): Promise<strin
   return output;
 }
 
-const count: Record<string, number> = { "accepted, hub agrees": 0, "refused, hub agrees": 0, "accepted, hub says no": 0, "refused, hub says yes": 0, "hub is not sure": 0, "groups not visible": 0, "silent about unknown names": 0, "not in the program": 0 };
+const count: Record<string, number> = { "accepted, hub agrees": 0, "refused, hub agrees": 0, "accepted, hub says no": 0, "refused, hub says yes": 0, "hub is not sure": 0, "groups not visible": 0, "silent about unknown names": 0, "not in the program": 0, "old names it doesn't know": 0 };
 const found: Confirmed[string] = {};
 const jobs = catalog.all(version).filter((receiver) => receiver.meta.distributions.includes("contrib"));
 const receivers = jobs.length;
@@ -79,6 +79,8 @@ await Promise.all(Array.from({ length: 4 }, async () => {
     }
     const silent = !alone.includes("made_up");
     if (silent) count["silent about unknown names"]!++;
+    const noOldName = meta.oldType !== undefined && /unknown type/.test(await ask(meta.oldType, signal, [{ path: [], names: [], fake: "made_up" }]));
+    if (noOldName) count["old names it doesn't know"]!++;
     await ask(meta.type, signal, groups);
     // A type error in one group can hide another, so the ones that stayed silent are asked alone.
     for (const group of groups) if (!group.refused) await ask(meta.type, signal, [group]);
@@ -100,7 +102,7 @@ await Promise.all(Array.from({ length: 4 }, async () => {
         if (!no && !node?.keys?.[key]) accepted.push([...group.path, key]);
       }
     }
-    if (accepted.length || refused.length || silent) found[id] = { accepted, refused, ...(silent ? { silent } : {}) };
+    if (accepted.length || refused.length || silent || noOldName) found[id] = { accepted, refused, ...(silent ? { silent } : {}), ...(noOldName ? { noOldName } : {}) };
   }
 }));
 rmSync(folder, { recursive: true, force: true });

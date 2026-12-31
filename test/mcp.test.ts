@@ -16,7 +16,7 @@ test("an assistant can use the four tools over standard input and output", async
     assert.equal(JSON.parse((await call("ask_docs", { question: "Which journald units can I pick?", version: "0.160.0" })).text).answered, true);
     assert.equal(JSON.parse((await call("get_integration", { name: "sqlquery", version: "0.151.0" })).text).meta.type, "sqlquery");
     assert.match((await call("check_config", { config: "receivers: {redis: {pasword: x}}", version: "0.160" })).text, /"maybe": "password"/);
-    assert.match((await call("plan_upgrade", { config: "receivers: {signalfx: }", from: "0.151" })).text, /was removed in/);
+    assert.match((await call("plan_upgrade", { config: "receivers: {signalfx: }", from: "0.151" })).text, /no longer has signalfx/);
     const wrong = await call("ask_docs", { question: "x", version: "9.9.9" });
     assert.deepEqual([wrong.error, /covers 0.150.1 to/.test(wrong.text)], [true, true]);
   } finally {

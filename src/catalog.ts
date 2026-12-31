@@ -79,16 +79,18 @@ export class Catalog {
     const file = this.files.get(id);
     const meta = file && at(file.meta, version);
     if (!file || !meta) return null;
+    const facts = this.facts(file, version);
+    const { oldType: _oldType, ...withoutOldName } = meta;
     const { contrib, core } = this.versions[version]!;
     const [repo, tag] = file.repo === "core" ? ["opentelemetry-collector", core] : ["opentelemetry-collector-contrib", contrib];
     return {
       id,
-      meta,
+      meta: facts?.noOldName ? withoutOldName : meta,
       doc: at(file.doc, version) ?? "",
       settings: this.settings(file, version),
       metrics: at(file.metrics, version) ?? {},
-      silent: this.facts(file, version)?.silent === true,
-      absent: this.facts(file, version)?.absent === true,
+      silent: facts?.silent === true,
+      absent: facts?.absent === true,
       source: `https://github.com/open-telemetry/${repo}/blob/${tag}/receiver/${id}/README.md`,
     };
   }

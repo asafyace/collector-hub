@@ -44,7 +44,7 @@ for (const [size, viewport] of [["desk", { width: 1120, height: 900 }], ["phone"
     await page.getByLabel("Answers for version").selectOption("0.151.0");
     await page.getByRole("button", { name: "Use an example" }).click();
     await page.getByText("Stops the collector: ").waitFor();
-    await page.getByText("signalfx was removed in").waitFor();
+    await page.getByText("no longer has signalfx").waitFor();
     await shot("check");
     assert.equal(await page.getByLabel("Collector configuration").inputValue(), readFileSync(new URL("../web/example.yaml", import.meta.url), "utf8"));
 
