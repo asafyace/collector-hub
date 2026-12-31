@@ -9,7 +9,7 @@ import { names } from "./history.ts";
 import { Hub } from "./hub.ts";
 
 export function createMcp(hub = new Hub()): McpServer {
-  const server = new McpServer({ name: "pinned-hub", version: "0.1.0" });
+  const server = new McpServer({ name: "collector-hub", version: "0.1.0" });
   const version = z.string().describe("The collector version that is running, for example 0.151.0. Ask for it instead of guessing, because the answer depends on it.");
   const reply = (make: () => unknown) => {
     try {

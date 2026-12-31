@@ -1,4 +1,4 @@
-# Pinned hub
+# Collector Hub
 
 An integration hub that answers for the version you run. Every page about the OpenTelemetry Collector describes the newest release. Your collector is six months older, so the setting you copied may not exist yet, and the one you depend on may be gone in the next release.
 
@@ -16,7 +16,7 @@ One place for the 118 ways to get data into the collector, in 18 releases, from 
 You need Node 22.18 or newer. No account, no key, no cost.
 
 ```bash
-git clone https://github.com/asafyace/pinned-hub && cd pinned-hub
+git clone https://github.com/asafyace/collector-hub && cd collector-hub
 npm ci
 npm start
 ```
@@ -33,7 +33,7 @@ COLLECTOR_VERSION=0.158.0 docker compose up -d  # the hub follows by itself
 
 To connect your own: `COLLECTOR_METRICS_URL=http://localhost:8888/metrics COLLECTOR_CONFIG=/path/to/config.yaml npm start`
 
-To give the same answers to an AI assistant, add it as an MCP server that runs `node /path/to/pinned-hub/src/mcp.ts`. It has four tools that only read. The assistant writes the sentences, the hub supplies the evidence.
+To give the same answers to an AI assistant, add it as an MCP server that runs `node /path/to/collector-hub/src/mcp.ts`. It has four tools that only read. The assistant writes the sentences, the hub supplies the evidence.
 
 ## What turned up on the way
 

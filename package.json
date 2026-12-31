@@ -1,5 +1,5 @@
 {
-  "name": "pinned-hub",
+  "name": "collector-hub",
   "version": "0.1.0",
   "private": true,
   "description": "An integration hub for the OpenTelemetry Collector that answers for the version you run",
